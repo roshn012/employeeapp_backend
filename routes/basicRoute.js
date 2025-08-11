@@ -1,67 +1,81 @@
 const express = require("express");
+const Employee = require("../Models/employeemodel"); // import mongoose model
 const router = express.Router();
+
 router.use(express.json());
 router.use(express.urlencoded({ extended: true }));
 
-let data = [
-  { id: 1, name: "Miya", designation: "developer", location: "TVM", salary: 20000 },
-  { id: 2, name: "Jiya", designation: "team lead", location: "Kochi", salary: 30000 },
-  { id: 3, name: "Meera", designation: "Manager", location: "kozhikode", salary: 10000 }
-];
-
 function studentRouter(nav) {
-  // Home page
-  router.get('/', (req, res) => {
-    res.render("home", { title: 'EJS', data, nav });
+
+  // Home page - fetch from MongoDB
+  router.get('/', async (req, res) => {
+    try {
+      const data = await Employee.find();
+      res.render("home", { title: 'EJS', data, nav });
+    } catch (err) {
+      console.error("Error fetching employees:", err);
+      res.status(500).send("Error fetching employees");
+    }
   });
 
   // Add form
   router.get('/form', (req, res) => {
-    res.render("addstudent", { title: 'form', nav, emp: null });
+    res.render("addemployee", { title: 'form', nav, emp: null });
   });
 
-  // Post: Add new
-  router.post('/add', (req, res) => {
-    const newId = data.length ? data[data.length - 1].id + 1 : 1;
-    const newEntry = {
-      id: newId,
-      name: req.body.name,
-      designation: req.body.designation,
-      location: req.body.location,
-      salary: parseFloat(req.body.salary)
-    };
-    data.push(newEntry);
-    res.redirect("/basic");
-  });
-
-  // Edit form using addstudent.ejs
-  router.get('/edit/:id', (req, res) => {
-    const emp = data.find(e => e.id == req.params.id);
-    res.render("addstudent", { title: 'Edit Form', nav, emp });
-  });
-
-  // Update
-  router.post('/update/:id', (req, res) => {
-    const index = data.findIndex(e => e.id == req.params.id);
-    if (index !== -1) {
-      data[index] = {
-        id: parseInt(req.params.id),
+  // Add new employee
+  router.post('/add', async (req, res) => {
+    try {
+      await Employee.create({
         name: req.body.name,
         designation: req.body.designation,
         location: req.body.location,
         salary: parseFloat(req.body.salary)
-      };
+      });
+      res.redirect("/basic");
+    } catch (err) {
+      console.error("Error adding employee:", err);
+      res.status(500).send("Error adding employee");
     }
-    res.redirect("/basic");
   });
 
- router.get('/delete/:id', (req, res) => {
-  const index = data.findIndex(e => e.id == req.params.id);
-  if (index !== -1) {
-    data.splice(index, 1); 
-  }
-  res.redirect("/basic");
-});
+  // Edit form
+  router.get('/edit/:id', async (req, res) => {
+    try {
+      const emp = await Employee.findById(req.params.id);
+      res.render("addemployee", { title: 'Edit Form', nav, emp });
+    } catch (err) {
+      console.error("Error loading edit form:", err);
+      res.status(500).send("Error loading edit form");
+    }
+  });
+
+  // Update employee
+  router.post('/update/:id', async (req, res) => {
+    try {
+      await Employee.findByIdAndUpdate(req.params.id, {
+        name: req.body.name,
+        designation: req.body.designation,
+        location: req.body.location,
+        salary: parseFloat(req.body.salary)
+      });
+      res.redirect("/basic");
+    } catch (err) {
+      console.error("Error updating employee:", err);
+      res.status(500).send("Error updating employee");
+    }
+  });
+
+  // Delete employee
+  router.get('/delete/:id', async (req, res) => {
+    try {
+      await Employee.findByIdAndDelete(req.params.id);
+      res.redirect("/basic");
+    } catch (err) {
+      console.error("Error deleting employee:", err);
+      res.status(500).send("Error deleting employee");
+    }
+  });
 
   return router;
 }
